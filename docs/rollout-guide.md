@@ -36,10 +36,10 @@ The extension's online checks are on by default, but they only run when you open
 | **Reads** | URL, response headers and page structure of the tab you are on | Messages in channels the bot was added to; DMs you send **to the bot** |
 | **Cannot read** | Other apps, network packets, other people's devices | Private DMs between colleagues (no chat platform allows a bot to read them) |
 | **Stores** | Per-tab results in browser session storage, cleared when the tab closes; cached online-lookup results on your machine | Removed/compromised account IDs and names, approvals and lockdown end time (SQLite, if enabled). **No message text.** Burst and report counters live in memory only and reset when the bot restarts |
-| **Sends out** | Only when you open the popup, and only for that site: the hostname to rdap.org (domain age) and Cloudflare DNS (IP cross-check), and the full URL to Google Safe Browsing if an admin set a key. All of it can be switched off in Settings | Moderator alerts inside the chat workspace. Quarantine alerts include up to 500 characters of the flagged message with its links disabled, so moderators can judge it |
+| **Sends out** | Only when you open the popup, and only for that site: the hostname to rdap.org (domain age) and Cloudflare DNS (address check), and the full URL to Google Safe Browsing if an admin set a key. All of it can be switched off in Settings | Moderator alerts inside the chat workspace. Quarantine alerts include up to 500 characters of the flagged message with its links disabled, so moderators can judge it |
 | **Never** | Sends your browsing history anywhere, records passwords or form contents | Logs conversations, sends message content to any outside service |
 
-`netguard` is optional and meant for people who travel. It keeps a hashed network id, the router's hardware address and a date in `~/.netguard/baseline.json`. The only traffic it sends is TLS connections and DNS-over-HTTPS lookups to three fixed probe hosts (turn those off with `--no-doh`). It never sends browsing data.
+`netguard` is optional and meant for people who travel. It keeps a hashed network id, the router's hardware address and a date in `~/.netguard/baseline.json`. The only traffic it sends is secure connections and Cloudflare lookups for three fixed test sites (turn those off with `--no-doh`). It never sends browsing data.
 
 ## For admins
 
@@ -51,7 +51,7 @@ Security review. Both components need a security review and a change record unde
 
 Employee notice. The bot processes colleagues' messages in any channel it's added to, so people need to be told before it goes live. Counsel should confirm the notice and the lawful basis (GDPR Arts. 6 and 13, plus any local employee-monitoring rules). This guide is not legal advice.
 
-Third-party lookups. Online checks are on by default, which means rdap.org, Cloudflare DoH and Google Safe Browsing get hostnames or URLs every time someone opens the popup. You need to pick one: approve them as sub-processors for this use, or change the extension so online checks are off by default.
+Third-party lookups. Online checks are on by default, which means rdap.org, Cloudflare and Google Safe Browsing get hostnames or URLs every time someone opens the popup. You need to pick one: approve them as sub-processors for this use, or change the extension so online checks are off by default.
 
 ### Deploying the extension
 
@@ -89,6 +89,6 @@ Alerts go to a private moderator channel, so create one and set `TRUSTGUARD_MOD_
 
 ### Known limits (tell people about these)
 
-The rules are heuristics, meaning simple rules of thumb. They were tuned on a small fictional set based on one incident. There will be some false alarms, and now and then a careful attacker will get past. Nobody has measured the false-positive rate on real traffic yet.
+The rules are simple rules of thumb. They were tuned on a small fictional set based on one incident. There will be some false alarms, and now and then a careful attacker will get past. Nobody has measured the false-positive rate on real traffic yet.
 
 So collect moderator feedback during the pilot before you turn on auto-quarantine in busy channels. One way to ease in is to raise the quarantine threshold so the bot only warns at first.

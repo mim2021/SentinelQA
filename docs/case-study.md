@@ -14,12 +14,12 @@ An attacker took over a colleague's chat account and sent a short gift-card lure
 
 The project answers each step of that chain with its own control, and every control explains its verdict:
 
-- SentinelQA is a Chrome (Manifest V3) extension. It grades the page in front of the user from A to F, and catches look-alike brand domains, fake sign-in pages, rejected certificates and DNS oddities.
+- SentinelQA is a Chrome extension. It grades the page in front of the user from A to F, and catches look-alike brand domains, fake sign-in pages, rejected certificates and suspicious address lookups.
 - TrustGuard is a chat bot with one platform-neutral engine and thin Discord and Slack adapters. It scores messages from accounts that are *trusted but compromised*. It spots one sender pushing the same lure to many people, turns user reports of private DMs into moderator alerts, and holds returning or look-alike accounts for re-verification.
 - netguard is a small command-line check for signs of Wi-Fi interception: a swapped router, redirected DNS, rejected certificates.
 - A shared rule set keeps the extension and the bot in step. It's one file of brand domains, abused domain endings and look-alike character pairs.
 
-Given the incident's lure, the extension grades `steamcommunnity.com/gift-card/pay/50` F (70/100). The bot scores the same text 95/100 and quarantines it. Ordinary colleague messages score 0, even one that mentions Steam. Everything except the Slack bot has been tested by hand, on top of 83 automated tests. The scoring is heuristic, though, and its accuracy on real traffic hasn't been measured (§11–12).
+Given the incident's lure, the extension grades `steamcommunnity.com/gift-card/pay/50` F (70/100). The bot scores the same text 95/100 and quarantines it. Ordinary colleague messages score 0, even one that mentions Steam. Everything except the Slack bot has been tested by hand, on top of 83 automated tests. The scoring uses simple rules of thumb, though, and its accuracy on real traffic hasn't been measured (§11–12).
 
 ## 2. The incident
 
@@ -52,7 +52,7 @@ Each component answers one or more stages of the attack:
 
 | Attack stage | What happened | Control | Component |
 |---|---|---|---|
-| Network | Session or credentials stolen on open Wi-Fi | Certificate-error capture; DNS-over-HTTPS cross-check; router hardware-address change; DNS answers redirected to private addresses | Extension, netguard |
+| Network | Session or credentials stolen on open Wi-Fi | Certificate errors; a second address lookup through a trusted service; the router changing; a public site pointed to a private address | Extension, netguard |
 | Spread | Hijacked account mass-messages a lure | Message scoring; same-message burst detection; multi-reporter escalation; edit re-scoring | TrustGuard |
 | Lure link | Look-alike Steam gift-card URL | Brand look-alike and brand-in-domain detection; masked-link detection; domain age; optional Safe Browsing | Extension, TrustGuard |
 | Credential harvest | Fake Steam sign-in page | Password form whose title or heading claims a brand the domain does not own | Extension |
@@ -60,7 +60,7 @@ Each component answers one or more stages of the attack:
 
 All three tools follow the same design rule: keep the logic pure and keep the platform code thin.
 
-In the extension, all the scoring lives in `lib/core.js`, which makes no `chrome.*` calls. The popup, content script, service worker and Node tests all load it. In the bot, `trustguard/core` has no third-party dependencies. Each adapter turns a platform event into a neutral `Message` or `JoinEvent`, calls the engine and acts on the verdict. In netguard, parsing and decisions (`checks.py`) are kept apart from the probes that run commands or open connections (`probes.py`).
+In the extension, all the scoring lives in `lib/core.js`, which makes no `chrome.*` calls. The popup, the page checker, the background script and the tests all load it. In the bot, `trustguard/core` has no third-party dependencies. Each adapter turns a platform event into a neutral `Message` or `JoinEvent`, calls the engine and acts on the verdict. In netguard, parsing and decisions (`checks.py`) are kept apart from the probes that run commands or open connections (`probes.py`).
 
 What that buys me is that each part can be tested without a browser, a chat workspace or a network. Every verdict lists its signals. And a new platform needs an adapter, not a new detector.
 
@@ -69,8 +69,8 @@ What that buys me is that each part can be tested without a browser, a chat work
 ### 5.1 Data flow
 
 ```
-service worker (background.js)            content script (content.js)
-  response headers  ─┐                      password forms, mixed content,
+background (background.js)                page checker (content.js)
+  response headers  ─┐                      password forms, insecure parts,
   certificate errors ├─► per-tab record ◄─  brand claim on a login page
   redirect hops      │   (session storage)
   connected IP      ─┘          │
@@ -81,7 +81,7 @@ service worker (background.js)            content script (content.js)
 
 Records are kept per tab and deleted when the tab closes. Updates go through a queue so two listeners can't overwrite each other.
 
-Findings are shown with `textContent`. My first version inserted the raw URL with `innerHTML`, which is an injection risk, and in a security tool of all places. That was the first fix I made. The grade stays pinned while the findings scroll. Pages that can't be scanned, like the new tab, show a grey "?" and no Re-scan button.
+Findings are shown as plain text. My first version put the web address into the page as raw HTML, which would let a crafted link run its own code, and in a security tool of all places. That was the first fix I made. The grade stays pinned while the findings scroll. Pages that can't be scanned, like the new tab, show a grey "?" and no Re-scan button.
 
 ### 5.2 Checks and weights
 
@@ -90,7 +90,7 @@ Findings are shown with `textContent`. My first version inserted the raw URL wit
 | URL | No HTTPS (local development hosts exempt) | 25 |
 | URL | Raw IP address as host | 30 |
 | URL | `@` in the URL (the real host follows it) | 20 |
-| URL | Punycode (`xn--`) host, possible homoglyphs | 25 |
+| URL | Address written in disguised foreign letters (`xn--`) that can pass for a real name | 25 |
 | URL | Abused domain ending (shared rule set) | 15 |
 | URL | Digits in the domain | 5 |
 | URL | Pressure words (login, verify, suspended…) | 10 each, max 20 |
@@ -98,12 +98,12 @@ Findings are shown with `textContent`. My first version inserted the raw URL wit
 | URL | Look-alike of an official brand domain | 55 |
 | URL | Brand name inside an unrelated domain | 35 |
 | URL | Brand + reward lure together | 15 |
-| Page | Each page finding (password over HTTP, mixed content, fake login) | 35 |
-| Transport | Certificate/TLS error recorded for the tab | 70 (always F) |
+| Page | Each page finding (password over HTTP, secure page loading insecure parts, fake login) | 35 |
+| Transport | Certificate error recorded for the tab | 70 (always F) |
 | Transport | Each missing security header | 8 |
 | Transport | Redirect chain of ≥3 hops or ≥3 domains | 10 |
 | Online | Domain registered < 30 days / < 180 days ago | 30 / 10 |
-| Online | Server IP not among DNS-over-HTTPS answers | 10 |
+| Online | Site's server not among the addresses a trusted lookup gives | 10 |
 | Online | Google Safe Browsing match | 100 |
 
 Grades: A < 10, B < 30, C < 50, D < 70, F ≥ 70. The score is capped at 100.
@@ -112,7 +112,7 @@ Grades: A < 10, B < 30, C < 50, D < 70, F ≥ 70. The score is capped at 100.
 
 The original URL checks would have scored the incident link low. It had HTTPS, an ordinary `.com` ending, no IP address and no `@`, and the checks knew nothing about brands. Now two rules compare each domain with a list of commonly impersonated brands and their official domains.
 
-The look-alike rule first undoes common character swaps (`rn→m`, `vv→w`, `0→o`, `1→l`, `3→e`, `5→s`…). Then it compares the domain's main label with each official label by edit distance, which is the number of single-letter changes it takes to turn one into the other. The allowed distance grows with length: 0 for labels under 6 characters, 1 for 6–7, 2 for 8 or more. Without that scaling, ordinary words like `stream` would match `steam`. A unit test guards that case.
+The look-alike rule first undoes common character swaps (`rn→m`, `vv→w`, `0→o`, `1→l`, `3→e`, `5→s`…). Then it counts how many single-letter changes it takes to turn the domain's main name into each official brand name. The number of changes allowed grows with length: 0 for names under 6 characters, 1 for 6–7, 2 for 8 or more. Without that scaling, ordinary words like `stream` would match `steam`. A unit test guards that case.
 
 The contains rule fires when the brand name appears as a separate word in a domain the brand doesn't own (`steam-giftcard.xyz`).
 
@@ -120,12 +120,12 @@ When a page has a password field, the content script compares the page's *own* i
 
 ### 5.4 Transport and online checks
 
-The service worker records `ERR_CERT_*` and `ERR_SSL_*` failures for top-level page loads. It keeps them even if the user clicks through the browser's warning, because that's exactly when they matter most. It also records redirect hops and the IP address the browser actually connected to.
+The extension's background script records certificate failures (`ERR_CERT_*` and `ERR_SSL_*`) for each page you open. It keeps them even if the user clicks through the browser's warning, because that's exactly when they matter most. It also records redirect hops and the IP address the browser actually connected to.
 
 Online lookups are on by default, but they only run when the user opens the popup, and only for that site. That way browsing history never streams to a third party. There are three of them:
 
-- RDAP (the successor to WHOIS, via rdap.org) gives the registration date. Young domains score higher.
-- Cloudflare DNS-over-HTTPS gives the addresses a trusted resolver returns. If the connected IP isn't among them, the score goes up by 10. It's a weak signal, because CDNs and location-based DNS legitimately differ.
+- rdap.org, the public domain registration lookup, gives the date the domain was registered. Young domains score higher.
+- Cloudflare's lookup service gives the addresses the site should have. If the server the browser connected to isn't among them, the score goes up by 10. It's a weak signal, because big sites legitimately send people in different places to different servers.
 - Google Safe Browsing is only used with the organisation's own API key.
 
 Results are cached, and a failed lookup is skipped. An "Online checks" line in the popup shows whether the lookups ran and what they found, or that they're switched off in Settings.
@@ -142,14 +142,14 @@ Word lists that belong to one layer stay local. URL pressure words live in the e
 
 The extension only sees web traffic, not the network underneath it. netguard covers the Wi-Fi stage from the user's own machine with a few passive checks:
 
-- Router changed (critical). This is trust-on-first-use. The router's hardware address is read from the OS ARP cache and recorded per network on the first visit. If a different one shows up later on the same network name and gateway IP, that's how an evil-twin hotspot or ARP spoofing looks to the client.
-- DNS redirected (critical). A probe host resolves to a private address locally but to public addresses over DNS-over-HTTPS.
-- DNS disagreement (info). Local and DNS-over-HTTPS answers share no /16 block. It only becomes a warning when there's also a certificate failure for the same host.
-- Certificate rejected (critical). A TLS connection to a major site fails verification. By default it checks Slack, Microsoft and Google sign-in.
+- Router changed (critical). The first time you join a network, the router's hardware ID is recorded from the computer's own list of nearby devices. If a different one shows up later on the same network name and router address, that's what a fake look-alike hotspot looks like from your computer.
+- DNS redirected (critical). A well-known site points to a private address on this network, but to public addresses through Cloudflare's trusted lookup.
+- DNS disagreement (info). This network's answers and Cloudflare's answers have nothing in common, not even the same address range. It only becomes a warning when there's also a certificate failure for the same host.
+- Certificate rejected (critical). A secure connection to a major site fails its certificate check. By default it checks Slack, Microsoft and Google sign-in.
 
-It exits with 0 for ok, 1 for a warning and 2 for critical, so it can run from a login script. It sends no ARP packets, scans nothing and captures no traffic. I left active techniques out on purpose: they need administrator rights, they differ on every operating system, and they add little.
+It exits with 0 for ok, 1 for a warning and 2 for critical, so it can run from a login script. It sends nothing to other devices, scans nothing and captures no traffic. I left active techniques out on purpose: they need administrator rights, they differ on every operating system, and they add little.
 
-Two false warnings on normal networks shaped the DNS check. First, the load-balanced `login.microsoftonline.com` got different addresses from the same /16 block, so answers are now compared by /16 block. Later, `slack.com` raised a WARNING on a home network. Large services give different resolvers different servers, so a lone disagreement is now just an info note. Neither change weakens the "private address for a public site" check, and that's the one that matters.
+Two false warnings on normal networks shaped the DNS check. First, the load-balanced `login.microsoftonline.com` got different addresses from the same range, so answers are now compared by range. Later, `slack.com` raised a WARNING on a home network. Large services send different people to different servers, so a lone disagreement is now just an info note. Neither change weakens the "private address for a public site" check, and that's the one that matters.
 
 ## 8. TrustGuard bot
 
@@ -212,7 +212,7 @@ The extension complements the bots. It works wherever a link opens in a browser,
 |---|---|---|---|
 | Extension | URL, headers and page structure of the active tab | Per-tab results in session storage (cleared on tab close); cached lookup results | Only on popup open, for that site, when online checks are on (default): hostname to rdap.org and Cloudflare; full URL to Safe Browsing if a key is set. Can be switched off |
 | TrustGuard | Messages in channels it was added to; DMs sent to it | Removed and compromised ids, names, approvals, lockdown end (SQLite). Burst and report counters in memory only | Alerts inside the chat workspace; quarantine alerts quote up to 500 characters with links defanged |
-| netguard | OS ARP, route and Wi-Fi tables | Hashed network id, router hardware address and date, on the user's machine | TLS connections and DoH lookups for three fixed probe hosts (DoH optional) |
+| netguard | The computer's own network and Wi-Fi status | Hashed network id, router hardware address and date, on the user's machine | Secure connections and Cloudflare lookups for three fixed test sites (lookups optional) |
 
 No component logs conversations, records passwords or form contents, or sends browsing history anywhere. The test data is fictional. Before rollout, the guide (`docs/rollout-guide.md`) requires a security review, notice to colleagues (with counsel confirming the lawful basis), and approval of the third-party lookup services.
 
@@ -232,7 +232,7 @@ Then re-infiltration. After `!tg compromised` on a fictional account `rahim.dev`
 
 | Suite | Tests | What is covered |
 |---|---|---|
-| Extension (Node) | 26 | URL heuristics (clean site, HTTP, raw IP, `@`, punycode, abused ending, keyword cap, long URL), the incident link → F, false-positive guards (`stream.com`, official subdomains), suffix handling, record merging (headers, page findings, certificate errors, redirects), online signals and their summary line, rule-copy parity |
+| Extension (Node) | 26 | web address rules (clean site, HTTP, raw IP, `@`, disguised foreign letters, abused ending, keyword cap, long URL), the incident link → F, false-positive guards (`stream.com`, official subdomains), suffix handling, record merging (headers, page findings, certificate errors, redirects), online signals and their summary line, rule-copy parity |
 | TrustGuard (Python) | 47 | Six fictional lure messages flagged and six benign ones passed; incident link quarantined; burst and window expiry; reports and escalation; masked links; re-verification incl. look-alike rejoin and lockdown; persistence across restart with no message text stored; settings file handling; Slack adapter (reports, commands, edits, channel joins) and Discord adapter (quarantine, owner who cannot be timed out, edits, forwarded messages) against fake clients |
 | netguard (Python) | 10 | Parsers on captured Windows, macOS and Linux output; router change, DNS and certificate decisions; an end-to-end first-visit-then-swapped-router run |
 
@@ -242,7 +242,7 @@ For release 1.1.0, everything except Slack was also tested by hand on Windows. I
 
 The Slack adapter was driven through the real Bolt 1.30 dispatcher, but it has never run in a live workspace. That live test is the next step (§13).
 
-I want to be clear about what this evaluation isn't. It's functional testing on a small fictional set modelled on one incident, and it's the same set the weights were tuned on. There are no labelled real messages or URLs, so precision (how many alerts are real), recall (how many lures are caught) and false-positive rates are unknown. The office pilot (§13) is designed to produce that data.
+I want to be clear about what this evaluation isn't. It's functional testing on a small fictional set modelled on one incident, and it's the same set the weights were tuned on. There are no labelled real messages or URLs, so how many alerts are real, how many lures get caught and how often it raises false alarms are all unknown. The office pilot (§13) is designed to produce that data.
 
 ## 12. Limitations and future work
 
@@ -251,7 +251,7 @@ I want to be clear about what this evaluation isn't. It's functional testing on 
 | Risk scoring | Fixed weights; no evasion handling, class-imbalance treatment or measured false-positive rate | ML-based scoring with evasion testing on labelled data |
 | Bot anomaly detection | Public keyword and rate rules can be written around (add a greeting, avoid lure words) | Per-sender statistical baselines; formal threat model |
 | Token theft on Wi-Fi | Symptoms detected (certificate errors, DNS redirection, router change), not the theft | Protocol-level analysis of session handling |
-| Fake login detection | Brand list + form heuristics | Auth-flow analysis (OAuth/SAML failure modes) |
+| Fake login detection | Brand list and simple form rules | Checking how the sign-in process actually behaves |
 | Re-verification | Admin approval after an out-of-band check; pragmatic, not formally derived | Formal access-control / zero-trust identity assurance |
 | User behaviour | People click despite doubt | Warning UX design and evaluation |
 | Base rates | With few true phishing messages among many benign ones, even a low false-positive rate means most alerts are false | Threshold selection grounded in measured rates |
@@ -265,7 +265,7 @@ The office rollout (`docs/rollout-guide.md`) goes in this order:
 3. Then the bot. First comes the live Slack test in `docs/pilot-guide.md`, in a separate workspace, and any fixes from it. After that the Slack bot is installed from the manifest, with a private moderators channel and the persistent state file. It starts in warn-only mode by raising the quarantine threshold.
 4. Last, netguard is offered to colleagues who travel.
 
-During the pilot, moderators will mark each alert as a true or false positive. That will give the first real measurement of the heuristics.
+During the pilot, moderators will mark each alert as a true or false positive. That will give the first real measurement of the rules.
 
 ## Appendix: reproducing the results
 
