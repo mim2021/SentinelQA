@@ -1,6 +1,6 @@
 # Office rollout guide
 
-There are two kinds of reader here. Colleagues will have SentinelQA in their browser and TrustGuard in team chat. Admins deploy and run both. We built these tools because a colleague's chat account was hijacked and used to phish the rest of the team (the README has the full story under "The story behind it"). The goal is to break that chain early without watching people.
+There are two kinds of reader here. Colleagues will have SentinelQA in their browser and TrustGuard in team chat. Admins deploy and run both. We built these tools because a colleague's email and chat accounts were hijacked, and the chat account was used to send a scam link to the rest of the team (the README has the full story under "What happened"). The goal is to break that chain early without watching people.
 
 ## For colleagues
 
@@ -25,7 +25,7 @@ Change that password, plus the password on any other account where you used the 
 
 If the extension shows a certificate error on a site you use every day, stop there. Disconnect and carry on with mobile data or the company VPN. Don't click through certificate warnings on open networks, ever.
 
-When you travel, run `netguard check` after you join a new network and before you sign in to anything. Exit code 2 or "DANGER" means disconnect. It remembers the router for networks you've used before and warns you if a hotspot with the same name turns up with a different one. That's the "evil twin" trick behind our incident. All it stores is a hash of the network name and the router's hardware address, and both stay on your machine.
+When you travel, run `netguard check` after you join a new network and before you sign in to anything. Exit code 2 or "DANGER" means disconnect. It remembers the router for networks you've used before and warns you if a hotspot with the same name turns up with a different one. That's the "evil twin" trick, a common way logins are stolen on public Wi-Fi and one possible cause of our incident. All it stores is a hash of the network name and the router's hardware address, and both stay on your machine.
 
 ## What is and isn't collected
 

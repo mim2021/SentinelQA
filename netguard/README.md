@@ -1,6 +1,6 @@
 # NetGuard
 
-NetGuard is a small Wi-Fi checker. I wrote it for the first stage of the incident, when my colleague's login was stolen on public Wi-Fi. The idea is you run it after joining a network and before you sign in to anything. All it needs is Python.
+NetGuard is a small Wi-Fi checker. I wrote it for the first stage of the incident, when my colleague's login was most likely stolen on public Wi-Fi. The idea is you run it after joining a network and before you sign in to anything. All it needs is Python.
 
 On Windows the easiest way is to double-click `netguard.cmd` in the project folder. Or run it from a terminal opened there:
 ```bash

@@ -2,7 +2,7 @@
 
 Versions follow the phases in the project roadmap. The extension (`manifest.json`) is versioned
 0.x; the repository release that adds the TrustGuard bot is 1.0.0. Each feature is tied to the
-stage of the incident it addresses (see "Incident-driven design" in the README).
+stage of the incident it addresses (see "What happened" in the README).
 
 ## 1.1.0 — Office rollout (2026-11-09)
 

@@ -1,4 +1,4 @@
-# SentinelQA + TrustGuard
+# SentinelQA: three tools against account-takeover scams
 
 I built this after a colleague's chat account was hijacked and used to send scam links to everyone they knew. It's three small tools, each aimed at a different part of that attack:
 
@@ -8,11 +8,11 @@ I built this after a colleague's chat account was hijacked and used to send scam
 
 ![SentinelQA grading the real Steam store A, the incident's fake Steam gift-card login page F, and a rejected certificate F](docs/demo.gif)
 
-The idea goes back to a question from a QA engineer: *"We test functionality all day. Who tests security?"* The incident later showed me that checking links on their own isn't enough.
+The idea goes back to a question I kept asking as a QA engineer: *"We test functionality all day. Who tests security?"* The incident later showed me that checking links on their own isn't enough.
 
 ## What happened
 
-My colleague's login was most likely stolen on public Wi-Fi a few days before the account was taken over. The attacker then messaged everyone on their friend list with a short "$50 Steam gift" link to a fake Steam site. No greeting, just the link. Because it came from someone they knew, several people clicked and typed in their passwords. Anyone who reused that password lost other accounts too. One person even asked "what is this?", and trust still won.
+My colleague's logins were most likely stolen on public Wi-Fi, and a few days later both his email and chat accounts were taken over. The attacker then messaged everyone on their friend list with a short "$50 Steam gift" link to a fake Steam site. No greeting, just the link. Because it came from someone they knew, several people clicked it and opened the fake site. One person even asked "what is this?", and trust still won.
 
 When the account was finally removed from the work server, the attacker just came back with a new account. Nothing asked who they were.
 
@@ -26,7 +26,7 @@ Spam filters miss this kind of thing because the sender is real. So I split the 
 
 ## Where it stands
 
-This is release **1.1.0**: extension 0.5.0, bot 1.1.0, NetGuard 0.1.0. On top of the 83 automated tests, I tested everything below by hand on Windows in November 2026.
+This is release **1.1.0** of the whole project, which contains extension 0.5.0, bot 1.1.0 and NetGuard 0.1.0 (see [CHANGELOG.md](CHANGELOG.md)). On top of the 83 automated tests, I tested everything below by hand on Windows in November 2026.
 
 In Chrome, the extension:
 
@@ -154,7 +154,3 @@ CHANGELOG.md              what changed in each release, and why
 If you edit brands or look-alike domains in `shared/rules.json`, run `npm run build:rules` to regenerate the copies. A test fails if they drift apart.
 
 More reading: [trustguard/README.md](trustguard/README.md), [netguard/README.md](netguard/README.md), and the full write-up in [docs/case-study.md](docs/case-study.md).
-
-## License
-
-MIT

@@ -10,7 +10,7 @@ Technical write-up, release 1.1.0 (November 2026). The incident is anonymised, a
 
 Most anti-phishing tools ask *is this link bad?* The incident behind this project needed a different question: *is this sender still who they seem to be?*
 
-An attacker took over a colleague's chat account and sent a short gift-card lure to all its contacts. The sender was familiar, so several people typed their credentials into a fake Steam page. Anyone who reused that password lost other accounts too. When the hijacked account was removed, the attacker came back with a new one, and nothing asked who they were.
+An attacker took over a colleague's email and chat accounts and sent a short gift-card lure to all his chat contacts. The sender was familiar, so several people clicked the link and opened a fake Steam page. When the hijacked account was removed, the attacker came back with a new one, and nothing asked who they were.
 
 The project answers each step of that chain with its own control, and every control explains its verdict:
 
@@ -25,12 +25,11 @@ Given the incident's lure, the extension grades `steamcommunnity.com/gift-card/p
 
 I've reconstructed this from my own observation and anonymised it.
 
-1. Network. A colleague used public Wi-Fi while travelling. Days later his Discord account was hijacked, most likely with a session token or password stolen on the open network and used later.
+1. Network. A colleague used public Wi-Fi while travelling. Days later his email and Discord accounts were hijacked, most likely with a session token or password stolen on the open network and used later.
 2. Spread. The attacker sent everyone on his friend list a "Steam gift $50" link styled like `steamcommunity.com/gift-card/pay/50`. No greeting, nothing personal.
-3. Lure and harvest. They trusted the name and were tempted by the money, so several recipients entered their Steam credentials on a look-alike page.
-4. Cascade. Victims who reused the same email and password lost other accounts too.
-5. Re-infiltration. The company removed the hijacked account from the work server. The attacker rejoined with a *new* account and, since there was no re-verification step, got in.
-6. Human factor. At least one recipient was suspicious and replied, in effect, "what is this?". Trust in the sender still won.
+3. Lure. They trusted the name and were tempted by the money, so several recipients clicked the link and opened a look-alike Steam sign-in page. Anyone who typed a password there, especially one reused elsewhere, could have lost other accounts too.
+4. Re-infiltration. The company removed the hijacked account from the work server. The attacker rejoined with a *new* account and, since there was no re-verification step, got in.
+5. Human factor. At least one recipient was suspicious and replied, in effect, "what is this?". Trust in the sender still won.
 
 That's the key point. Spam filters and link-reputation services mostly judge the *content* or the *link*, but here the sender was a real, long-standing account. So detection has to look at behaviour, like this account suddenly sending the same money lure to many people. It also has to look at context: the link imitates a brand, and the page asks for a password while claiming to be that brand. And it has to do this both before and after the click.
 
