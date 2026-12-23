@@ -18,11 +18,11 @@ My colleague then closed the hacked account and created a new one, and our manag
 
 Spam filters miss this kind of thing because the sender is real. So I split the attack into the moments where something could have caught it:
 
-1. **On the network.** The login was stolen on open Wi-Fi. SentinelQA and NetGuard look for certificate errors, website addresses that don't match what a trusted lookup service says, and a swapped router.
+1. **On the network.** The login was most likely stolen on open Wi-Fi. SentinelQA and NetGuard look for certificate errors, website addresses that don't match what a trusted lookup service says, and a swapped router.
 2. **The scam spreads.** The hijacked account mass-messages a lure. TrustGuard scores each message (money words, external link, no greeting, look-alike brand, disguised link) and also watches for the same message sent to many people and for reports from several recipients.
 3. **The link.** In our case the text showed `steamcommunity.com/gift-card/pay/50`, but a hidden short link led to a look-alike site. SentinelQA and TrustGuard both detect look-alike domains and brand names inside domains, flag very new domains, and can optionally ask Google Safe Browsing.
 4. **The fake login page.** A Steam-looking sign-in form. SentinelQA flags a password form that claims to be a brand the site doesn't belong to.
-5. **The attacker returns.** New account, same person. TrustGuard holds joins for removed accounts, look-alike names, brand-new accounts, and anyone joining during a lockdown.
+5. **An attacker tries to come back.** They could join with a new, look-alike account. TrustGuard holds joins for removed accounts, look-alike names, brand-new accounts, and anyone joining during a lockdown.
 
 ## Where it stands
 
