@@ -12,7 +12,7 @@ The idea goes back to a question I kept asking as a QA engineer: *"We test funct
 
 ## What happened
 
-My colleague's logins were most likely stolen on public Wi-Fi, and a few days later both his email and chat accounts were taken over. The attacker then messaged everyone on their friend list with a short "$50 Steam gift" link to a fake Steam site. No greeting, just the link. Because it came from someone they knew, several people clicked it and opened the fake site. One person even asked "what is this?", and trust still won.
+My colleague's logins were most likely stolen on public Wi-Fi, and a few days later both his email and chat accounts were taken over. The attacker then messaged everyone on their friend list with a short "$50 Steam gift" link to a fake Steam site. No greeting, just the link. Because it came from someone they knew, several people clicked it and opened the fake site, and some of them had their information compromised. 
 
 My colleague then closed the hacked account and created a new one, and our manager added him back to the Discord server. An attacker could try the same thing with a look-alike account, so new accounts need checking too.
 
