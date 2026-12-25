@@ -1,7 +1,7 @@
 """netguard: checks the network you are on for the symptoms of the first incident stage
 (credentials or sessions stolen on public Wi-Fi).
 
-  python -m netguard check            run all checks (exit 0 ok, 1 warning, 2 critical)
+  python -m netguard check            run all checks (exit 0 ok, 1 warning, 2 critical, 3 could not check)
   python -m netguard check --json     machine-readable output
   python -m netguard trust            accept the current router as known (after a legitimate change)
 
@@ -105,11 +105,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps({"verdict": verdict, "findings": [asdict(f) for f in findings]}, indent=2))
     else:
-        print({"ok": "OK - no interception symptoms found.", "warn": "WARNING - see below.",
+        print({"ok": "OK - no interception symptoms found.",
+               "unknown": "COULD NOT CHECK - at least one test site could not be reached. See below.",
+               "warn": "WARNING - see below.",
                "critical": "DANGER - this network shows signs of interception."}[verdict])
         for f in findings:
             print(f"  [{f.severity}] {f.text}")
-    return {"ok": 0, "warn": 1, "critical": 2}[verdict]
+    return {"ok": 0, "warn": 1, "critical": 2, "unknown": 3}[verdict]
 
 
 if __name__ == "__main__":

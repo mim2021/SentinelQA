@@ -15,7 +15,7 @@ On any system, run this from the `netguard` folder:
 ```bash
 python -m netguard check
 ```
-Add `--json` if you want machine-readable output. The exit code is 0 for OK, 1 for a warning and 2 for critical, so it works from a login script or a scheduled task.
+Add `--json` if you want machine-readable output. The exit code is 0 for OK, 1 for a warning, 2 for critical and 3 if a test site couldn't be reached, so it works from a login script or a scheduled task.
 
 ## The checks
 

@@ -93,16 +93,20 @@ class DecisionTests(unittest.TestCase):
     def test_overall(self):
         self.assertEqual(checks.overall([]), "ok")
         self.assertEqual(checks.overall([checks.Finding("info", "a", ""), checks.Finding("warn", "b", "")]), "warn")
+        # a site that could not be reached was not checked, so the verdict must not be "ok"
+        unreachable = checks.tls_finding("slack.com", "TimeoutError", False)
+        self.assertEqual(checks.overall([unreachable]), "unknown")
+        self.assertEqual(checks.overall([unreachable, checks.Finding("critical", "c", "")]), "critical")
 
 
 class CliTests(unittest.TestCase):
     """End to end with the probes replaced: first visit records, a swapped router is flagged."""
 
-    def run_check(self, state, mac):
+    def run_check(self, state, mac, tls=(None, False)):
         with mock.patch.object(cli.probes, "gateway_output", return_value=LINUX_ROUTE), \
              mock.patch.object(cli.probes, "ssid_output", return_value="yes:Cafe Free WiFi\n"), \
              mock.patch.object(cli.probes, "neighbors_output", return_value=f"192.168.1.1 dev wlan0 lladdr {mac} REACHABLE\n"), \
-             mock.patch.object(cli.probes, "tls_probe", return_value=(None, False)), \
+             mock.patch.object(cli.probes, "tls_probe", return_value=tls), \
              mock.patch("builtins.print"):
             return cli.main(["check", "--no-doh", "--host", "slack.com", "--state", str(state)])
 
@@ -113,6 +117,7 @@ class CliTests(unittest.TestCase):
             stored = json.loads(state.read_text())
             self.assertNotIn("Cafe", json.dumps(stored))                     # SSID never stored in clear
             self.assertEqual(self.run_check(state, "02:11:22:33:44:55"), 0)
+            self.assertEqual(self.run_check(state, "02:11:22:33:44:55", ("TimeoutError", False)), 3)
             self.assertEqual(self.run_check(state, "02:66:77:88:99:00"), 2)
 
 

@@ -139,5 +139,10 @@ def tls_finding(host: str, error: str | None, cert_error: bool) -> Finding | Non
 
 
 def overall(findings: list[Finding]) -> str:
+    """A site that could not be reached was not checked, so the result must not say "ok"."""
     severities = {f.severity for f in findings}
-    return "critical" if "critical" in severities else "warn" if "warn" in severities else "ok"
+    if "critical" in severities:
+        return "critical"
+    if "warn" in severities:
+        return "warn"
+    return "unknown" if any(f.code == "tls_unreachable" for f in findings) else "ok"
